@@ -18,6 +18,7 @@
 .pwh-slider button[aria-current=true]{background:#06284a;color:white}
 @container (max-width:540px){.pwh-grid{grid-template-columns:repeat(min(var(--cols),2),minmax(0,1fr))}.pwh-button{padding:9px 12px;font-size:14px}}
 @container (max-width:340px){.pwh-grid{grid-template-columns:1fr}}
+.pwh > .pwh-columns{float:none;margin:0;width:100%;min-width:0;box-sizing:border-box}
 .pwh-columns{display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));gap:16px}
 .pwh-lane{min-width:0}
 .pwh-lane>.pwh:last-child{margin-bottom:0}
