@@ -7,10 +7,24 @@ final class PwHome
 
     public static function valid($blocks): bool
     {
+        $remaining=60;
+        return self::checkList($blocks,$remaining,false);
+    }
+
+    private static function checkList($blocks,int &$remaining,bool $child): bool
+    {
         if (!is_array($blocks) || array_values($blocks)!==$blocks || count($blocks)>60) return false;
         foreach ($blocks as $b) {
             if (!is_array($b) || !in_array($b['type']??null,self::TYPES,true)) return false;
+            if (--$remaining<0 || ($child && $b['type']==='Columns')) return false;
             foreach ($b as $k=>$v) {
+                if ($k==='lanes') {
+                    if ($b['type']!=='Columns' || !is_array($v) || !$v || count($v)>6 || array_values($v)!==$v) return false;
+                    foreach ($v as $lane) {
+                        if (!self::checkList($lane,$remaining,true)) return false;
+                    }
+                    continue;
+                }
                 if ($k!=='slides' && !is_scalar($v)) return false;
             }
             if (isset($b['slides']) || $b['type']==='Slider') {
@@ -101,6 +115,20 @@ final class PwHome
         return '<div class="pwh-slider" data-delay="'.$delay.'">'.$out.'</div>';
     }
 
+    private static function columns(array $block): string
+    {
+        $lanes=$block['lanes'];
+        $content='';
+        $hasContent=false;
+        foreach ($lanes as $number=>$lane) {
+            $html=self::render($lane);
+            if ($html!=='') $hasContent=true;
+            $content.='<div class="pwh-lane" data-lane="'.$number.'">'.$html.'</div>';
+        }
+        if (!IS_ADMIN_FLAG && !$hasContent) return '';
+        return '<div class="pwh-columns" style="--lanes:'.count($lanes).'">'.$content.'</div>';
+    }
+
     public static function render(array $blocks): string
     {
         if (!self::valid($blocks)) return '';
@@ -110,7 +138,7 @@ final class PwHome
             $inside=match($b['type']) {
                 'Slider'=>self::slider($b),
                 'Text'=>'<h2>'.self::esc($b['heading']??'').'</h2>'.$text,
-                'Columns'=>'<div class="pwh-grid" style="--cols:2"><div>'.$text.'</div><div>'.nl2br(self::esc($b['right']??'')).'</div></div>',
+                'Columns'=>isset($b['lanes']) ? self::columns($b) : '<div class="pwh-grid" style="--cols:2"><div>'.$text.'</div><div>'.nl2br(self::esc($b['right']??'')).'</div></div>',
                 'Spacer'=>'<div style="height:'.min(500,max(0,(int)($b['height']??30))).'px"></div>',
                 'Image'=>self::link($b,self::image($b)) ?: (IS_ADMIN_FLAG?'Choose an image':''),
                 'Button'=>self::button($b),

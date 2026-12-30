@@ -66,7 +66,7 @@ $config=['types'=>PwHome::TYPES,'categories'=>$choices,'lang'=>$lang,'rev'=>$rev
 <title>Home Page Builder | PRO-Webs</title>
 <style><?php readfile(dirname(__DIR__).'/home.css'); readfile(__DIR__.'/editor.css'); ?></style></head>
 <body>
-<nav id="bar"><b>Zen Cart</b><a href="<?= zen_href_link(FILENAME_DEFAULT) ?>">Dashboard</a>
+<nav id="bar"><a id="back-admin" href="index.php?cmd=home">&larr; Back to Zen Cart Admin</a>
 <a href="<?= zen_href_link(FILENAME_CATEGORIES) ?>">Catalog</a>
 <span class="grow"></span><a href="https://pro-webs.net/zen-cart-support-helpdesk.php" target="_blank" rel="noopener">Help Desk</a>
 <span><?= PwHome::esc($_SESSION['admin_name']??'Admin') ?></span></nav>
