@@ -24,3 +24,30 @@
 .pwh-lane>.pwh:last-child{margin-bottom:0}
 @container (max-width:760px){.pwh-columns{grid-template-columns:repeat(min(var(--lanes),3),minmax(0,1fr))}}
 @container (max-width:540px){.pwh-columns{grid-template-columns:1fr}}
+
+/* Settings apply to the selected block and its links, including linked buttons. */
+.pwh,.pwh-card{box-sizing:border-box;min-width:0}
+.pwh-grid .pwh-card>a{display:block}
+.pwh[data-pwh-links] a:is(:hover,:focus-visible),.pwh[data-pwh-links] a:is(:hover,:focus-visible) strong{
+  color:var(--pwh-hover,inherit);
+  text-decoration:var(--pwh-line,none);
+  background-color:var(--pwh-fill,transparent);
+}
+.pwh[data-pwh-links] a:is(:hover,:focus-visible) .pwh-button{
+  color:var(--pwh-hover,white);
+  background-color:var(--pwh-fill,#003849);
+  text-decoration:var(--pwh-line,none);
+}
+.pwh[data-pwh-links] a:is(:hover,:focus-visible) img{opacity:var(--pwh-image,1)}
+.pwh[data-pwh-effect],.pwh-card[data-pwh-effect]{position:relative}
+@media (hover:hover){
+  [data-pwh-effect]:is(:hover,:focus-within){z-index:1}
+  [data-pwh-effect="shadow"]:is(:hover,:focus-within){box-shadow:0 5px 16px #18284438}
+  [data-pwh-effect="glow"]:is(:hover,:focus-within){box-shadow:0 0 12px var(--pwh-hover,#5084ce88)}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  [data-pwh-effect]{transition:transform .18s ease,box-shadow .18s ease}
+  [data-pwh-effect="lift"]:is(:hover,:focus-within){transform:translateY(-4px);box-shadow:0 6px 14px #18284430}
+  [data-pwh-effect="bump"]:is(:hover,:focus-within){animation:pwh-bump .32s ease-out}
+}
+@keyframes pwh-bump{45%{transform:translateY(-5px)}75%{transform:translateY(-2px)}}

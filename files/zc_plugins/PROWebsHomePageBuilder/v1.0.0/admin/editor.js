@@ -203,6 +203,7 @@ function inspect(){
   function field(title,key,type='text',obj=b){
     const label=document.createElement('label');label.textContent=title;
     const el=document.createElement(type==='area'?'textarea':Array.isArray(type)?'select':'input');
+    el.setAttribute('aria-label',title);
     if(Array.isArray(type))type.forEach(x=>el.add(new Option(x,x)));
     else if(type!=='area')el.type=type;
     if(type==='checkbox')el.checked=!!obj[key];
@@ -213,7 +214,40 @@ function inspect(){
   }
   if(styleTab){
     field('Text color','color','color');field('Background','background','color');field('Padding (px)','padding','number');
-    field('Alignment','align',['center','left','right']);return;
+    field('Alignment','align',['center','left','right']);
+    const grid='count' in b;
+    const group=title=>{const h=document.createElement('h3');h.textContent=title;panel.append(h)};
+    function number(label,key,min,max){
+      const el=field(label,key,'number');el.min=min;el.max=max;el.value=b[key]??min;
+    }
+    function color(label,key,value){
+      const el=field(label,key,'color');el.value=b[key]??value;
+    }
+    group('Border');
+    field('Border style','border',['none','solid','dashed','dotted','double']);
+    number('Width (px)','borderWidth',1,16);
+    color('Border color','borderColor','#cbd4e1');
+    number('Corner radius (px)','radius',0,100);
+    if(grid)field('Border each item instead','cardBorder','checkbox');
+    group('Link hover');
+    const enableLinks=field('Customize link hover','linkHover','checkbox');
+    color('Hover text color','hoverColor','#0757b7');
+    field('Underline links','underline','checkbox');
+    field('Fade linked images','imageFade','checkbox');
+    const enableFill=field('Use hover background','hoverFill','checkbox');
+    color('Hover background','hoverBackground','#e7f0ff');
+    const linkControls=[...panel.querySelectorAll('input')];
+    for(const input of linkControls.slice(linkControls.indexOf(enableLinks)+1)){
+      input.addEventListener('input',()=>{
+        b.linkHover=enableLinks.checked=true;
+        if(input===linkControls.at(-1))b.hoverFill=enableFill.checked=true;
+      });
+    }
+    group('Box hover');
+    field('Effect','effect',['none','bump','lift','shadow','glow']);
+    if(grid)field('Animate each item instead','cardEffect','checkbox');
+    panel.insertAdjacentHTML('beforeend','<p>Use Preview to try the effects. Motion respects reduced motion preferences.</p>');
+    return;
   }
   if(active!==blocks){
     const parent=document.createElement('button');parent.textContent='Edit column row';
@@ -257,7 +291,12 @@ function inspect(){
     const plus=document.createElement('button');plus.textContent='+ Add slide';plus.disabled=b.slides.length>=20;
     plus.onclick=()=>{record();slide=b.slides.push(newSlide())-1;inspect();draw()};panel.append(plus);item=b.slides[slide];
   }
-  if(b.type==='Text'||'heading' in item)field('Heading','heading','text',item);
+  if(b.type==='Text'||'heading' in item){
+    const title=field('Heading','heading','text',item);
+    const toggle=field('Hide heading','hideHeading','checkbox',item);
+    title.disabled=toggle.checked;
+    toggle.onchange=()=>title.disabled=toggle.checked;
+  }
   if('text' in b)field('Text','text','area');
   if('right' in b)field('Right column','right','area');
   if('button' in item)field('Button text','button','text',item);

@@ -70,6 +70,31 @@ final class PwHome
         return empty($b['button']) ? '' : self::link($b,'<span class="pwh-button">'.self::esc($b['button']).'</span>');
     }
 
+    private static function heading(array $item, string $default=''): string
+    {
+        $title=trim((string)($item['heading']??$default));
+        return !empty($item['hideHeading']) || $title==='' ? '' : '<h2>'.self::esc($title).'</h2>';
+    }
+
+    private static function decoration(array $b): string
+    {
+        $css='';
+        $border=$b['border']??'none';
+        if (in_array($border,['solid','dotted','dashed','double'],true)) {
+            $width=max(1,min(16,(int)($b['borderWidth']??1)));
+            $color=preg_match('/^#[a-f0-9]{6}$/iD',$b['borderColor']??'') ? $b['borderColor'] : '#cbd4e1';
+            $css.="border:{$width}px $border $color;";
+        }
+        if (!empty($b['radius'])) $css.='border-radius:'.max(0,min(100,(int)$b['radius'])).'px;';
+        return $css;
+    }
+
+    private static function effect(array $b): string
+    {
+        $effect=$b['effect']??'none';
+        return in_array($effect,['bump','lift','shadow','glow'],true) ? ' data-pwh-effect="'.$effect.'"' : '';
+    }
+
     private static function grid($b): string
     {
         global $db;
@@ -88,6 +113,8 @@ final class PwHome
             $sql='SELECT p.products_id id,d.products_name title,p.products_image img FROM '.TABLE_PRODUCTS.' p JOIN '.TABLE_PRODUCTS_DESCRIPTION." d ON p.products_id=d.products_id $join WHERE p.products_status=1 AND d.language_id=$lang AND (p.products_date_available IS NULL OR p.products_date_available<=NOW()) ORDER BY p.products_date_added DESC,p.products_id DESC";
         }
         $items='';
+        $cardStyle=!empty($b['cardBorder']) ? self::decoration($b) : '';
+        $cardEffect=!empty($b['cardEffect']) ? self::effect($b) : '';
         foreach ($db->Execute("$sql LIMIT $limit") as $r) {
             $id=(int)$r['id'];
             $title=self::esc($r['title']);
@@ -98,18 +125,19 @@ final class PwHome
                 $card='<a href="'.$url.'">'.$card.'</a>';
                 if (!$cats && !empty($b['prices'])) $card.='<div>'.zen_get_products_display_price($id).'</div>';
             }
-            $items.='<div>'.$card.'</div>';
+            if (IS_ADMIN_FLAG) $card='<a href="#" draggable="false">'.$card.'</a>';
+            $items.='<div class="pwh-card"'.$cardEffect.' style="'.$cardStyle.'">'.$card.'</div>';
         }
         if (!$items) return IS_ADMIN_FLAG ? '<p>No active items in this language</p>' : '';
         $cols=max(1,min(6,(int)($b['columns']??3)));
-        return '<h2>'.self::esc($b['heading']??$type).'</h2><div class="pwh-grid" style="--cols:'.$cols.'">'.$items.'</div>';
+        return self::heading($b,$type).'<div class="pwh-grid" style="--cols:'.$cols.'">'.$items.'</div>';
     }
 
     private static function slider($b): string
     {
         $out='';
         foreach ($b['slides'] as $s) {
-            $out.='<div class="pwh-slide"'.($out ? ' hidden':'').'>'.self::image($s).'<div><h2>'.self::esc($s['heading']??'').'</h2>'.self::button($s).'</div></div>';
+            $out.='<div class="pwh-slide"'.($out ? ' hidden':'').'>'.self::image($s).'<div>'.self::heading($s).self::button($s).'</div></div>';
         }
         $delay=empty($b['auto']) ? 0 : min(60,max(2,(int)($b['seconds']??5)));
         return '<div class="pwh-slider" data-delay="'.$delay.'">'.$out.'</div>';
@@ -137,20 +165,34 @@ final class PwHome
             $text=nl2br(self::esc($b['text']??''));
             $inside=match($b['type']) {
                 'Slider'=>self::slider($b),
-                'Text'=>'<h2>'.self::esc($b['heading']??'').'</h2>'.$text,
+                'Text'=>self::heading($b).$text,
                 'Columns'=>isset($b['lanes']) ? self::columns($b) : '<div class="pwh-grid" style="--cols:2"><div>'.$text.'</div><div>'.nl2br(self::esc($b['right']??'')).'</div></div>',
                 'Spacer'=>'<div style="height:'.min(500,max(0,(int)($b['height']??30))).'px"></div>',
                 'Image'=>self::link($b,self::image($b)) ?: (IS_ADMIN_FLAG?'Choose an image':''),
                 'Button'=>self::button($b),
                 default=>self::grid($b)
             };
+            if ($inside==='' && $b['type']==='Text' && IS_ADMIN_FLAG) $inside='<span></span>';
             if ($inside==='') continue;
             $style='padding:'.max(0,min(100,(int)($b['padding']??0))).'px;';
             foreach (['color','background'] as $key) {
                 if (preg_match('/^#[a-f0-9]{6}$/i',$b[$key]??'')) $style.=$key.':'.$b[$key].';';
             }
             if (in_array($b['align']??'',['left','center','right'],true)) $style.='text-align:'.$b['align'].';';
-            $html.='<section class="pwh" data-block="'.$i.'" style="'.$style.'">'.$inside.'</section>';
+            if (empty($b['cardBorder'])) $style.=self::decoration($b);
+            if (!empty($b['linkHover'])) {
+                $color=preg_match('/^#[a-f0-9]{6}$/iD',$b['hoverColor']??'') ? $b['hoverColor'] : '#0757b7';
+                $style.='--pwh-hover:'.$color.';--pwh-line:'.(!empty($b['underline'])?'underline':'none').';';
+                $style.='--pwh-image:'.(!empty($b['imageFade'])?'0.75':'1').';';
+                if (!empty($b['hoverFill']) && preg_match('/^#[a-f0-9]{6}$/iD',$b['hoverBackground']??'#e7f0ff')) {
+                    $style.='--pwh-fill:'.($b['hoverBackground']??'#e7f0ff').';';
+                } else {
+                    $style.='--pwh-fill:initial;';
+                }
+            }
+            $effect=empty($b['cardEffect']) ? self::effect($b) : '';
+            $links=!empty($b['linkHover']) ? ' data-pwh-links="yes"' : '';
+            $html.='<section class="pwh"'.$links.$effect.' data-block="'.$i.'" style="'.$style.'">'.$inside.'</section>';
         }
         return $html;
     }
