@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+body{margin:0;color:#0c1b32;font:15px Arial,sans-serif;--blue:#0961ef;--edge:#cbd4e1}
+#bar,header,#devices,.handles,.slideRow,.tabs{display:flex;align-items:center;gap:10px}
+#bar{background:#092345;color:white;padding:0 20px;height:46px;gap:26px}
+#bar b{font:700 26px Georgia}
+#bar a{color:white;text-decoration:none}
+.grow,.slideRow span{flex:1}
+header{height:65px;padding:8px 18px;border-bottom:1px solid var(--edge);box-shadow:0 2px 8px #10284910}
+header strong{font-size:25px;color:#0757b7;letter-spacing:-1px;border-right:1px solid var(--edge);padding-right:16px}
+header b,aside>b{font-size:20px}
+small{background:#ffda83;border-radius:20px;padding:5px 9px;font-weight:bold}
+button,input,select,textarea,.slideRow{font:inherit;color:inherit;background:white;border:1px solid #b9c7da;border-radius:6px;padding:10px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:hover,.slideRow:hover,.chosen{background:#e7f0ff;border-color:var(--blue);color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+svg{display:block;margin:auto;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#devices button{padding:6px 14px}
+.active,.handles,.handles button{background:var(--blue);color:white;border-color:var(--blue)}
+#publish{background:#008442;color:white;border-color:#008442}
+main{display:grid;grid-template-columns:clamp(210px,19vw,330px) minmax(0,1fr) clamp(265px,23vw,380px);height:calc(100dvh - 111px)}
+aside,#work{overflow:auto;padding:18px}
+aside{border-right:1px solid var(--edge)}
+#settings{border-left:1px solid var(--edge)}
+#work{background:#eef2f8;padding:24px}
+#paper{max-width:100%;margin:auto;background:white;padding:44px 14px 16px;box-shadow:0 1px 8px #1024490d;border-radius:8px}
+#canvas .pwh{position:relative;min-height:36px;cursor:pointer}
+#canvas .selected{outline:2px solid var(--blue);border-radius:4px;margin-top:30px}
+#canvas .selected:first-child{margin-top:0}
+.handles{position:absolute;top:-33px;left:10px;font:bold 14px Arial;border-radius:6px 6px 0 0;padding:3px 9px;cursor:grab;gap:5px}
+.handles button{border:0;padding:4px;font-size:15px}
+.before{border-top:5px solid #00ad75}.after{border-bottom:5px solid #00ad75}
+#add,.empty{width:100%;text-align:center;border:2px dashed var(--edge);color:#075eda;padding:15px}
+.empty{padding:80px 10px;margin-bottom:20px}
+#tiles>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tiles button{font-size:14px;min-height:90px;padding:8px 3px;cursor:grab}
+#tiles svg{width:32px;height:32px;margin-bottom:10px}
+h3{border-bottom:1px solid var(--edge);padding-bottom:10px;margin:20px 0 12px}
+hr{border:0;border-top:1px solid var(--edge);margin:20px 0}
+label{display:block;margin:16px 0 8px;font-weight:bold}
+input,textarea,select{display:block;width:100%;font-weight:400;margin:7px 0}
+textarea{min-height:115px}
+input[type=color]{padding:4px;height:40px}
+input[type=checkbox]{display:inline;width:20px;vertical-align:middle;accent-color:var(--blue)}
+.tabs button{flex:1;border:0;border-radius:0;border-bottom:2px solid var(--edge);margin-top:12px}
+.tabs .chosen{border-color:var(--blue);background:white}
+.slideRow{font-size:14px;cursor:grab;padding:6px 9px;margin-bottom:7px;overflow-wrap:anywhere}
+.slideRow img{width:52px;height:35px;object-fit:cover}
+.slideRow button{padding:6px;border:none;background:none}
+#settings>button{width:100%;color:var(--blue)}
+.preview main{display:block}.preview aside,.preview #add{display:none}.preview #work{height:100%}
+@media(max-width:1050px){header{gap:4px;padding:6px;flex-wrap:wrap;height:auto}header strong{display:none}main{height:auto}#work{padding:10px}aside{padding:10px}}
+@media(max-width:790px){main{display:flex;flex-direction:column}#tools{max-height:200px}#tiles>div{grid-template-columns:repeat(3,1fr)}#bar{gap:9px;font-size:12px;padding:5px}#bar b{font-size:17px}#work{overflow:visible}}
+#settings input[type=checkbox]{appearance:none;display:inline-block;width:40px;height:23px;margin:0 10px;border:0;background:#abb7c6;border-radius:20px;padding:3px;cursor:pointer}
+#settings input[type=checkbox]:checked{background:var(--blue)}
+#settings input[type=checkbox]:before{content:"";display:block;width:17px;height:17px;background:white;border-radius:50%}
+#settings input[type=checkbox]:checked:before{margin-left:17px}
+#canvas .pwh img{pointer-events:none}

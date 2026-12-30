@@ -1,0 +1,129 @@
+<?php
+if (!defined('IS_ADMIN_FLAG')) exit;
+
+final class PwHome
+{
+    public const TYPES=['Text','Image','Slider','Button','Columns','Spacer','Featured','Specials','New Products','Categories'];
+
+    public static function valid($blocks): bool
+    {
+        if (!is_array($blocks) || array_values($blocks)!==$blocks || count($blocks)>60) return false;
+        foreach ($blocks as $b) {
+            if (!is_array($b) || !in_array($b['type']??null,self::TYPES,true)) return false;
+            foreach ($b as $k=>$v) {
+                if ($k!=='slides' && !is_scalar($v)) return false;
+            }
+            if (isset($b['slides']) || $b['type']==='Slider') {
+                $slides=$b['slides']??[];
+                if (!$slides || !is_array($slides) || array_values($slides)!==$slides || count($slides)>20) return false;
+                foreach ($slides as $s) {
+                    if (!is_array($s)) return false;
+                    foreach ($s as $v) if (!is_scalar($v)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static function esc($s): string
+    {
+        return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    }
+
+    private static function url($s): string
+    {
+        $s=trim((string)$s);
+        if ($s==='' || preg_match('~[\x00-\x1f\\\\]~',$s) || str_starts_with($s,'//')) return '';
+        if (preg_match('~^https?://[^/ ]+~i',$s)) return self::esc($s);
+        if (str_contains($s,':')) return '';
+        return self::esc((IS_ADMIN_FLAG && $s[0]!=='/' ? DIR_WS_CATALOG : '').$s);
+    }
+
+    private static function image($b): string
+    {
+        $src=self::url($b['image']??'');
+        return $src ? '<img src="'.$src.'" alt="'.self::esc($b['alt']??'').'">' : '';
+    }
+
+    private static function link($b,$text): string
+    {
+        $url=self::url($b['link']??'');
+        return $url && $text!=='' ? '<a href="'.$url.'">'.$text.'</a>' : $text;
+    }
+
+    private static function button($b): string
+    {
+        return empty($b['button']) ? '' : self::link($b,'<span class="pwh-button">'.self::esc($b['button']).'</span>');
+    }
+
+    private static function grid($b): string
+    {
+        global $db;
+        $lang=(int)$GLOBALS["_SESSION"]['languages_id'];
+        $limit=max(1,min(24,(int)($b['count']??3)));
+        $type=$b['type'];
+        $cats=$type==='Categories';
+        if ($cats) {
+            $sql='SELECT c.categories_id id,d.categories_name title,c.categories_image img FROM '.TABLE_CATEGORIES.' c JOIN '.TABLE_CATEGORIES_DESCRIPTION." d ON c.categories_id=d.categories_id WHERE c.categories_status=1 AND c.parent_id=0 AND d.language_id=$lang ORDER BY c.sort_order,title";
+        } else {
+            $join=match($type) {
+                'Featured'=>' JOIN '.TABLE_FEATURED.' f ON f.products_id=p.products_id AND f.status=1 ',
+                'Specials'=>' JOIN '.TABLE_SPECIALS.' s ON s.products_id=p.products_id AND s.status=1 ',
+                default=>' '
+            };
+            $sql='SELECT p.products_id id,d.products_name title,p.products_image img FROM '.TABLE_PRODUCTS.' p JOIN '.TABLE_PRODUCTS_DESCRIPTION." d ON p.products_id=d.products_id $join WHERE p.products_status=1 AND d.language_id=$lang AND (p.products_date_available IS NULL OR p.products_date_available<=NOW()) ORDER BY p.products_date_added DESC,p.products_id DESC";
+        }
+        $items='';
+        foreach ($db->Execute("$sql LIMIT $limit") as $r) {
+            $id=(int)$r['id'];
+            $title=self::esc($r['title']);
+            $img=$r['img'] ? self::image(['image'=>(IS_ADMIN_FLAG?'images/':DIR_WS_IMAGES).$r['img'],'alt'=>$r['title']]) : '';
+            $card=$img.'<strong>'.$title.'</strong>';
+            if (!IS_ADMIN_FLAG) {
+                $url=$cats ? zen_href_link(FILENAME_DEFAULT,'cPath='.zen_get_generated_category_path_rev($id)) : zen_href_link(zen_get_info_page($id),'products_id='.$id);
+                $card='<a href="'.$url.'">'.$card.'</a>';
+                if (!$cats && !empty($b['prices'])) $card.='<div>'.zen_get_products_display_price($id).'</div>';
+            }
+            $items.='<div>'.$card.'</div>';
+        }
+        if (!$items) return IS_ADMIN_FLAG ? '<p>No active items in this language</p>' : '';
+        $cols=max(1,min(6,(int)($b['columns']??3)));
+        return '<h2>'.self::esc($b['heading']??$type).'</h2><div class="pwh-grid" style="--cols:'.$cols.'">'.$items.'</div>';
+    }
+
+    private static function slider($b): string
+    {
+        $out='';
+        foreach ($b['slides'] as $s) {
+            $out.='<div class="pwh-slide"'.($out ? ' hidden':'').'>'.self::image($s).'<div><h2>'.self::esc($s['heading']??'').'</h2>'.self::button($s).'</div></div>';
+        }
+        $delay=empty($b['auto']) ? 0 : min(60,max(2,(int)($b['seconds']??5)));
+        return '<div class="pwh-slider" data-delay="'.$delay.'">'.$out.'</div>';
+    }
+
+    public static function render(array $blocks): string
+    {
+        if (!self::valid($blocks)) return '';
+        $html='';
+        foreach ($blocks as $i=>$b) {
+            $text=nl2br(self::esc($b['text']??''));
+            $inside=match($b['type']) {
+                'Slider'=>self::slider($b),
+                'Text'=>'<h2>'.self::esc($b['heading']??'').'</h2>'.$text,
+                'Columns'=>'<div class="pwh-grid" style="--cols:2"><div>'.$text.'</div><div>'.nl2br(self::esc($b['right']??'')).'</div></div>',
+                'Spacer'=>'<div style="height:'.min(500,max(0,(int)($b['height']??30))).'px"></div>',
+                'Image'=>self::link($b,self::image($b)) ?: (IS_ADMIN_FLAG?'Choose an image':''),
+                'Button'=>self::button($b),
+                default=>self::grid($b)
+            };
+            if ($inside==='') continue;
+            $style='padding:'.max(0,min(100,(int)($b['padding']??0))).'px;';
+            foreach (['color','background'] as $key) {
+                if (preg_match('/^#[a-f0-9]{6}$/i',$b[$key]??'')) $style.=$key.':'.$b[$key].';';
+            }
+            if (in_array($b['align']??'',['left','center','right'],true)) $style.='text-align:'.$b['align'].';';
+            $html.='<section class="pwh" data-block="'.$i.'" style="'.$style.'">'.$inside.'</section>';
+        }
+        return $html;
+    }
+}
