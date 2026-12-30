@@ -1,4 +1,5 @@
 'use strict';
+const config=JSON.parse(document.getElementById('pw-config').textContent);
 const $=id=>document.getElementById(id), copy=x=>JSON.parse(JSON.stringify(x));
 const panel=$('settings'), canvas=$('canvas'), back=[], forward=[];
 let blocks=config.blocks,index=0,slide=0,styleTab=false,preview=false,dirty=false,seq=0,drag,tick;
@@ -69,13 +70,33 @@ $('undo').onclick=()=>travel(back,forward);
 $('redo').onclick=()=>travel(forward,back);
 function historyOptions(){
   $('history').innerHTML='<option value="">Load into editor...</option><option value="live">Published layout</option>'+
-    config.history.map((r,i)=>'<option value="'+i+'">'+r.when+' (#'+(config.rev-i-1)+')</option>').join('');
+    config.history.map((r,i)=>'<option value="'+i+'">'+escapeHtml(r.when)+' (#'+(config.rev-i-1)+')</option>').join('');
 }
 $('history').onchange=e=>{
   const key=e.target.value;e.target.value='';
   if(key!=='') {record();blocks=normalize(copy(key==='live'?config.live:config.history[key].blocks));select(0)}
 };
 for(const action of ['publish','draft','reset'])$(action).onclick=async()=>{
+  if(action==='publish'){
+    const warnings=[];
+    let headings=0;
+    function check(list){
+      for(const b of list){
+        if(b.lanes)b.lanes.forEach(check);
+        if(b.mainHeading&&!b.hideHeading&&String(b.heading||'').trim())headings++;
+        for(const item of b.slides||[b]){
+          const link=String(item.link||'').trim();
+          if(item.button&&(!link||link.startsWith('//')||(/[\\:\x00-\x1f]/.test(link)&&!/^https?:\/\/[^/ ]+/i.test(link))))
+            warnings.push(b.type+' button has no valid link and will be hidden.');
+          if(b.type==='Image'&&link&&!String(item.alt||'').trim())
+            warnings.push('Add alternative text to the linked image or its link will be omitted.');
+        }
+      }
+    }
+    check(blocks);
+    if(headings>1)warnings.push('More than one page heading (H1) selected.');
+    if(warnings.length&&!confirm([...new Set(warnings)].join('\n')+'\nPublish anyway?'))return;
+  }
   if(action!=='draft'&&!confirm(action==='reset'?'Restore the original storefront homepage and save this draft?':'Publish this layout to the storefront?'))return;
   const sent=JSON.stringify(blocks);
   try{
@@ -108,6 +129,7 @@ function startDrag(e,data){drag=data;e.dataTransfer.setData('text/plain','pw-hom
 document.ondragend=()=>{drag=null;clearMarker()};
 function clearMarker(){document.querySelectorAll('.before,.after').forEach(n=>n.classList.remove('before','after'))}
 function target(e){
+  if(canvas.inert)return null;
   const lane=e.target.closest('.pwh-lane');
   const list=lane?lane.list:blocks;
   if(lane && (drag.type==='Columns'||drag.source?.[drag.from]?.type==='Columns'))return null;
@@ -147,7 +169,7 @@ $('preview').onclick=()=>{
 };
 canvas.onclick=e=>{
   if(e.target.closest('a'))e.preventDefault();
-  if(preview)return;
+  if(preview||canvas.inert)return;
   const el=e.target.closest('.pwh');if(!el)return;
   const lane=e.target.closest('.pwh-lane');
   if(lane && el.parentElement!==lane){
@@ -168,6 +190,7 @@ canvas.onclick=e=>{
   }
 };
 function draw(wait=0){
+  if(!wait){canvas.inert=true;drag=null}
   const id=++seq;clearTimeout(tick);
   $('status').textContent=dirty?'Unsaved':config.live.length&&JSON.stringify(blocks)===JSON.stringify(config.live)?'Published':'Draft';
   $('undo').disabled=!back.length;$('redo').disabled=!forward.length;
@@ -175,6 +198,8 @@ function draw(wait=0){
     try{
       const data=await request('render');if(id!==seq)return;
       canvas.innerHTML=data.html||'<div class="empty">Drag a block here or choose one on the left.</div>';
+      pwHomeStyles(canvas);
+      canvas.inert=false;
       if(preview){pwHomeSlides();return}
       canvas.querySelectorAll('.pwh-lane').forEach(lane=>{
         const row=+lane.closest('.pwh').dataset.block;
@@ -277,44 +302,57 @@ function inspect(){
     if(type==='checkbox')el.checked=!!obj[key];
     else el.value=obj[key]??(type==='color'?(key==='color'?'#112033':'#ffffff'):Array.isArray(type)?type[0]:'');
     let saved=false;
-    el.oninput=()=>{if(!saved){record();saved=true}dirty=true;obj[key]=type==='checkbox'?el.checked:el.value;if(key==='heading'&&b.slides)panel.querySelector('.slideRow.chosen span').textContent=el.value;draw(180)};
+    el.oninput=()=>{if(!saved){record();saved=true}dirty=true;obj[key]=type==='checkbox'?el.checked:el.value;if(key==='heading'&&b.slides)panel.querySelector('.slideRow.chosen span').textContent=el.value;draw(800)};
     el.onblur=()=>saved=false;label.append(el);panel.append(label);return el;
   }
   if(styleTab){
-    field('Text color','color','color');field('Background','background','color');field('Padding (px)','padding','number');
+    const hasButton=b.type==='Button'||b.type==='Slider';
+    const group=title=>{const h=document.createElement('h3');h.textContent=title;panel.append(h)};
+    if(hasButton)group('Block');
+    field(hasButton?'Block text color':'Text color','color','color');field(hasButton?'Block background':'Background','background','color');field('Padding (px)','padding','number');
     field('Alignment','align',['center','left','right']);
     const grid='count' in b;
-    const group=title=>{const h=document.createElement('h3');h.textContent=title;panel.append(h)};
     function number(label,key,min,max){
       const el=field(label,key,'number');el.min=min;el.max=max;el.value=b[key]??min;
     }
     function color(label,key,value){
       const el=field(label,key,'color');el.value=b[key]??value;
     }
-    group('Border');
+    group(hasButton?'Block border':'Border');
     field('Border style','border',['none','solid','dashed','dotted','double']);
     number('Width (px)','borderWidth',1,16);
     color('Border color','borderColor','#cbd4e1');
     number('Corner radius (px)','radius',0,100);
     if(grid)field('Border each item instead','cardBorder','checkbox');
-    group('Link hover');
-    const enableLinks=field('Customize link hover','linkHover','checkbox');
-    color('Hover text color','hoverColor','#0757b7');
-    field('Underline links','underline','checkbox');
-    field('Fade linked images','imageFade','checkbox');
-    const enableFill=field('Use hover background','hoverFill','checkbox');
-    color('Hover background','hoverBackground','#e7f0ff');
-    const linkControls=[...panel.querySelectorAll('input')];
-    for(const input of linkControls.slice(linkControls.indexOf(enableLinks)+1)){
-      input.addEventListener('input',()=>{
-        b.linkHover=enableLinks.checked=true;
-        if(input===linkControls.at(-1))b.hoverFill=enableFill.checked=true;
-      });
+    if(!hasButton){
+      group('Link hover');
+      const enableLinks=field('Customize link hover','linkHover','checkbox');
+      color('Hover text color','hoverColor','#0757b7');
+      field('Underline links','underline','checkbox');
+      field('Fade linked images','imageFade','checkbox');
+      const enableFill=field('Use hover background','hoverFill','checkbox');
+      color('Hover background','hoverBackground','#e7f0ff');
+      const linkControls=[...panel.querySelectorAll('input')];
+      for(const input of linkControls.slice(linkControls.indexOf(enableLinks)+1)){
+        input.addEventListener('input',()=>{
+          b.linkHover=enableLinks.checked=true;
+          if(input===linkControls.at(-1))b.hoverFill=enableFill.checked=true;
+        });
+      }
+
     }
-    group('Box hover');
+    group(hasButton?'Block hover':'Box hover');
     field('Effect','effect',['none','bump','lift','shadow','glow']);
     if(grid)field('Animate each item instead','cardEffect','checkbox');
     panel.insertAdjacentHTML('beforeend','<p>Use Preview to try the effects. Motion respects reduced motion preferences.</p>');
+    if(hasButton){
+      group(b.type==='Slider'?'Button colors (all slides)':'Button colors');
+      color('Button background','buttonBackground','#003849');
+      color('Button text color','buttonColor','#ffffff');
+      color('Button hover background','buttonHoverBackground',b.linkHover&&b.hoverFill?(b.hoverBackground||'#e7f0ff'):(b.buttonBackground||'#003849'));
+      color('Button hover text color','buttonHoverColor',b.linkHover?(b.hoverColor||'#0757b7'):(b.buttonColor||'#ffffff'));
+      field('Underline on hover','underline','checkbox');
+    }
     return;
   }
   if(active!==blocks){
@@ -365,6 +403,7 @@ function inspect(){
   if(b.type==='Text'||'heading' in item){
     const title=field('Heading','heading','text',item);
     const toggle=field('Hide heading','hideHeading','checkbox',item);
+    if(!b.slides)field('Use as page heading (H1)','mainHeading','checkbox',item);
     title.disabled=toggle.checked;
     toggle.onchange=()=>title.disabled=toggle.checked;
   }

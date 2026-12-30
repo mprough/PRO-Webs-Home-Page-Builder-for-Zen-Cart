@@ -1,18 +1,18 @@
 .pwh{container-type:inline-size;overflow-wrap:anywhere;margin:0 0 20px;text-align:center}
 .pwh img{max-width:100%;height:auto}
-.pwh h2{font:bold clamp(20px,4cqw,40px)/1.12 Georgia,serif;margin:0 0 16px;color:inherit;background:none}
-.pwh h2:empty{display:none}
+.pwh :is(h1,h2){font:bold clamp(20px,4cqw,40px)/1.12 Georgia,serif;margin:0 0 16px;color:inherit;background:none}
+.pwh :is(h1,h2):empty{display:none}
 .pwh-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px}
 .pwh-grid img{width:100%;aspect-ratio:1.55;object-fit:contain;border-radius:6px}
 .pwh-grid strong{display:block;margin:8px 0 4px}
 .pwh a{color:inherit;text-decoration:none}
-.pwh-button{display:inline-block;background:#003849;color:white;padding:12px 24px;border-radius:5px;font:bold 16px Arial}
+.pwh-button{display:inline-block;background:var(--pwh-btn-bg,#003849);color:var(--pwh-btn-text,white);padding:12px 24px;border-radius:5px;font:bold 16px Arial}
 .pwh-slider,.pwh-slide{position:relative}
 .pwh-slide{min-height:clamp(220px,45cqw,650px);background:#f3ebdd;display:flex;align-items:center;text-align:left}
 .pwh-slide[hidden]{display:none}
 .pwh-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pwh-slide>div{position:relative;max-width:64%;padding:6%}
-.pwh-slide h2{font-size:clamp(22px,6.6cqw,84px)}
+.pwh-slide :is(h1,h2){font-size:clamp(22px,6.6cqw,84px)}
 .pwh-slider nav{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
 .pwh-slider button{background:#fff;color:#06284a;border:1px solid #8296a1;border-radius:20px;font:14px Arial;min-width:24px;height:24px;padding:0 5px;cursor:pointer}
 .pwh-slider button[aria-current=true]{background:#06284a;color:white}
@@ -33,9 +33,9 @@
   text-decoration:var(--pwh-line,none);
   background-color:var(--pwh-fill,transparent);
 }
-.pwh[data-pwh-links] a:is(:hover,:focus-visible) .pwh-button{
-  color:var(--pwh-hover,white);
-  background-color:var(--pwh-fill,#003849);
+.pwh a:is(:hover,:focus-visible) .pwh-button{
+  color:var(--pwh-btn-hover-text,var(--pwh-hover,var(--pwh-btn-text,white)));
+  background-color:var(--pwh-btn-hover-bg,var(--pwh-fill,var(--pwh-btn-bg,#003849)));
   text-decoration:var(--pwh-line,none);
 }
 .pwh[data-pwh-links] a:is(:hover,:focus-visible) img{opacity:var(--pwh-image,1)}
