@@ -65,3 +65,10 @@ body:not(.preview) .pwh-lane{padding:8px;border:1px dashed #a7b9d3;border-radius
 #bar #back-admin{display:inline-flex;align-items:center;min-height:34px;background:white;color:#092345;border-radius:6px;padding:6px 12px;font-weight:bold;white-space:nowrap}
 #bar #back-admin:hover,#bar #back-admin:focus{background:#dcecff;outline:2px solid #71baff}
 @media(max-width:560px){#bar{gap:5px}#bar>span:not(.grow),#bar>a:nth-child(2){display:none}#bar #back-admin{padding:5px 8px}}
+#settings .width-bar{display:flex;gap:2px;margin:12px 0;border-radius:5px;overflow:hidden}
+#settings .width-bar span{min-width:0;overflow:hidden;text-align:center;padding:7px 0;color:white;background:#155aca;font-weight:bold}
+#settings .width-bar span:nth-child(even){background:#143864}
+#settings .width-field{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+#settings .width-field input{width:40%;margin:0}
+body:not(.preview) .pwh-lane{padding-inline:min(8px,0.75%)}
+body:not(.preview) .lane-add{padding-inline:0;overflow:hidden;overflow-wrap:anywhere}

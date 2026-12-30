@@ -196,6 +196,71 @@ function draw(wait=0){
     }catch(e){if(id===seq)canvas.textContent=e.message}
   },wait);
 }
+// Keep edits local to the row. Only valid, complete percentages reach the renderer.
+function widthControls(row){
+  const n=row.lanes.length;
+  const presets={
+    2:['25/75','33/67','40/60','60/40','67/33','75/25'],
+    3:['25/50/25','50/25/25','25/25/50','20/60/20','33/34/33'],
+    4:['40/20/20/20','20/20/20/40','15/35/35/15'],
+    5:['10/20/40/20/10','10/15/50/15/10'],
+    6:['10/15/25/25/15/10','10/10/30/30/10/10']
+  };
+  const label=document.createElement('label'),pick=document.createElement('select');
+  label.textContent='Column widths';
+  pick.setAttribute('aria-label','Column widths');
+  pick.add(new Option('Equal widths','equal'));
+  for(const key of presets[n])pick.add(new Option(key.split('/').join('% / ')+'%',key));
+  pick.add(new Option('Custom percentages','custom'));
+  const key=row.widths?.join('/');
+  pick.value=!key?'equal':presets[n].includes(key)?key:'custom';
+  const initial=()=>Array.from({length:n},(_,i)=>Math.round(100*(i+1)/n)-Math.round(100*i/n));
+  pick.onchange=()=>change(()=>{
+    if(pick.value==='equal')delete row.widths;
+    else row.widths=pick.value==='custom'?(row.widths||initial()):pick.value.split('/').map(Number);
+  });
+  label.append(pick);panel.append(label);
+  const fields=[],bar=document.createElement('div');
+  bar.className='width-bar';bar.setAttribute('aria-hidden','true');panel.append(bar);
+  function paint(){
+    const values=row.widths||Array(n).fill(100/n);
+    bar.replaceChildren(...values.map((v,i)=>{
+      const el=document.createElement('span');el.style.flex=String(v);
+      el.textContent=i+1;return el;
+    }));
+    fields.forEach((el,i)=>el.value=Number(values[i].toFixed(2)));
+  }
+  function setWidth(i){
+    const values=row.widths?.slice()||initial();
+    const raw=fields[i].valueAsNumber;
+    if(!Number.isFinite(raw)){paint();return}
+    const next=Math.max(1,Math.min(101-n,Math.round(raw)));
+    let delta=next-values[i];
+    if(!delta){paint();return}
+    record();
+    // Balance against the last other column first, keeping earlier edits stable.
+    for(let j=n-1;j>=0 && delta!==0;j--){
+      if(j===i)continue;
+      const take=Math.min(values[j]-1,delta);
+      values[j]-=take;delta-=take;
+    }
+    values[i]=next;
+    row.widths=values;
+    const key=values.join('/');
+    pick.value=presets[n].includes(key)?key:'custom';
+    paint();draw();
+  }
+  for(let i=0;i<n;i++){
+    const label=document.createElement('label'),el=document.createElement('input');
+    label.textContent='Column '+(i+1)+' (%)';label.className='width-field';
+    el.type='number';el.min=1;el.max=101-n;el.step=1;
+    el.onchange=()=>setWidth(i);
+    el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}};
+    fields.push(el);label.append(el);panel.append(label);
+  }
+  paint();
+  panel.insertAdjacentHTML('beforeend','<p>Enter whole percentages. The last other column adjusts first to keep the total at 100%. Changing the column count resets widths to equal. Narrow screens stack the columns.</p>');
+}
 function inspect(){
   panel.replaceChildren();const b=active[index];if(!b){panel.textContent='Select a block to edit its settings.';return}
   panel.innerHTML='<b>'+(b.type==='Slider'?'Image Slider':b.type)+'</b><div class="tabs"><button>Content</button><button>Style</button></div>';
@@ -257,17 +322,20 @@ function inspect(){
   if(b.lanes){
     const label=document.createElement('label'),count=document.createElement('select');
     label.textContent='Number of columns';
+    count.setAttribute('aria-label','Number of columns');
     for(let n=1;n<=6;n++)count.add(new Option(n,n));
     count.value=b.lanes.length;
     count.onchange=()=>{
       const n=+count.value;
       change(()=>{
+        delete b.widths;
         while(b.lanes.length<n)b.lanes.push([]);
         const moved=b.lanes.splice(n).flat();
         b.lanes[n-1].push(...moved);
       });
     };
     label.append(count);panel.append(label);
+    if(b.lanes.length>1)widthControls(b);
     panel.insertAdjacentHTML('beforeend','<p>Drag blocks into each column or click a drop area and choose a block. Reducing the count moves extra blocks into the last remaining column.</p>');
     return;
   }

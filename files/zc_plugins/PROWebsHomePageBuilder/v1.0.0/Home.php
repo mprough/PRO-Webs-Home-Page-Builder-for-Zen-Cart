@@ -17,7 +17,18 @@ final class PwHome
         foreach ($blocks as $b) {
             if (!is_array($b) || !in_array($b['type']??null,self::TYPES,true)) return false;
             if (--$remaining<0 || ($child && $b['type']==='Columns')) return false;
+            if (array_key_exists('widths',$b)) {
+                $widths=$b['widths'];
+                if ($b['type']!=='Columns' || !is_array($b['lanes']??null) ||
+                    !is_array($widths) || array_values($widths)!==$widths ||
+                    count($widths)!==count($b['lanes'])) return false;
+                foreach ($widths as $width) {
+                    if (!is_int($width) || $width<1 || $width>100) return false;
+                }
+                if (array_sum($widths)!==100) return false;
+            }
             foreach ($b as $k=>$v) {
+                if ($k==='widths') continue;
                 if ($k==='lanes') {
                     if ($b['type']!=='Columns' || !is_array($v) || !$v || count($v)>6 || array_values($v)!==$v) return false;
                     foreach ($v as $lane) {
@@ -154,7 +165,13 @@ final class PwHome
             $content.='<div class="pwh-lane" data-lane="'.$number.'">'.$html.'</div>';
         }
         if (!IS_ADMIN_FLAG && !$hasContent) return '';
-        return '<div class="pwh-columns" style="--lanes:'.count($lanes).'">'.$content.'</div>';
+        // Fractional tracks divide the space remaining after the grid gaps.
+        $tracks='';
+        if (isset($block['widths'])) {
+            $parts=array_map(static fn(int $width): string => 'minmax(0,'.$width.'fr)', $block['widths']);
+            $tracks=';--pwh-tracks:'.implode(' ',$parts);
+        }
+        return '<div class="pwh-columns" style="--lanes:'.count($lanes).$tracks.'">'.$content.'</div>';
     }
 
     public static function render(array $blocks): string
