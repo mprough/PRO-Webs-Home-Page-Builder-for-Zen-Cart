@@ -12,6 +12,12 @@ class ScriptedInstaller extends \Zencart\PluginSupport\ScriptedInstaller
         return zen_page_key_exists('pwHomeBuilder');
     }
 
+    protected function executeUpgrade($oldVersion): bool
+    {
+        // Idempotent creation and missing-menu repair preserve existing rows and grants.
+        return $this->executeInstall();
+    }
+
     protected function executeUninstall(): bool
     {
         // Retain merchant layouts when uninstalling or reinstalling.

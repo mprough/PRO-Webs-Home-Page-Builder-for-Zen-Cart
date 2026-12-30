@@ -39,7 +39,10 @@ async function request(action,file){
   for(const [k,v] of Object.entries({action,securityToken:config.token,rev:config.rev,lang:config.lang,
     layout:btoa(Array.from(new TextEncoder().encode(JSON.stringify(blocks)),x=>String.fromCharCode(x)).join(''))}))fd.append(k,v);
   if(file)fd.append('photo',file);
-  const res=await fetch(location.href,{method:'POST',body:fd});
+  // A tab opened during a language switch must not switch the session back on every save.
+  const endpoint=new URL(location.href);
+  endpoint.searchParams.delete('language');
+  const res=await fetch(endpoint,{method:'POST',body:fd});
   if(!res.ok||!res.headers.get('content-type')?.includes('application/json')) throw Error('Check your admin session and upload limits.');
   const data=await res.json();
   if(data.error)throw Error(data.error);
@@ -77,7 +80,7 @@ for(const action of ['publish','draft','reset'])$(action).onclick=async()=>{
   const sent=JSON.stringify(blocks);
   try{
     const data=await request(action);
-    Object.assign(config,data);dirty=sent!==JSON.stringify(blocks);historyOptions();draw();
+    Object.assign(config,data);normalize(config.live);dirty=sent!==JSON.stringify(blocks);historyOptions();draw();
   }catch(e){alert(e.message)}
 };
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
@@ -371,7 +374,21 @@ function inspect(){
   if(b.slides||b.type==='Image'){
     const url=field('Image URL or store path','image','text',item);
     const upload=document.createElement('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';
-    upload.onchange=async()=>{if(upload.files[0])try{upload.disabled=true;$('publish').disabled=$('draft').disabled=true;const data=await request('upload',upload.files[0]);url.value=data.image;url.oninput()}catch(e){alert(e.message)}finally{upload.disabled=false;$('publish').disabled=$('draft').disabled=false;inspect()}};
+    upload.onchange=async()=>{
+      if(!upload.files[0])return;
+      const controls=[$('publish'),$('draft'),$('reset'),$('undo'),$('redo'),$('preview')];
+      const states=controls.map(btn=>btn.disabled);
+      controls.forEach(btn=>btn.disabled=true);
+      document.querySelector('main').inert=true;
+      try{
+        const data=await request('upload',upload.files[0]);
+        record();item.image=data.image;
+      }catch(e){alert(e.message)}
+      finally{
+        document.querySelector('main').inert=false;
+        controls.forEach((btn,i)=>btn.disabled=states[i]);inspect();draw();
+      }
+    };
     panel.append(upload);field('Alternative text','alt','text',item);
   }
   if(b.slides||['Image','Button'].includes(b.type)){

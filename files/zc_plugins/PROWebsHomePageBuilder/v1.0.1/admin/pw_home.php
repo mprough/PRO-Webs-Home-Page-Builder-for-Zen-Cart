@@ -15,28 +15,31 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         echo json_encode($data,JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
-    if (empty($_SESSION['securityToken']) || ($_POST['securityToken']??null)!==$_SESSION['securityToken']
+    if (!is_scalar($_POST['lang']??null) || empty($_SESSION['securityToken']) || ($_POST['securityToken']??null)!==$_SESSION['securityToken']
         || (int)($_POST['lang']??0)!==$lang) pwReply(['error'=>'Session changed. Reload the builder.']);
     $action=$_POST['action']??'';
     if ($action==='upload') {
         $file=$_FILES['photo']??[];
         $tmp=$file['tmp_name']??'';
-        if (!is_uploaded_file($tmp) || filesize($tmp)>5242880) pwReply(['error'=>'Choose an image up to 5 MB.']);
+        if (($file['error']??null)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp) || filesize($tmp)>5242880) pwReply(['error'=>'Choose an image up to 5 MB.']);
         $info=@getimagesize($tmp);
         $ext=[IMAGETYPE_JPEG=>'jpg',IMAGETYPE_PNG=>'png',IMAGETYPE_WEBP=>'webp'][$info[2]??0]??null;
-        if (!$ext || $info[0]*$info[1]>32000000) pwReply(['error'=>'Use JPG, PNG or WebP up to 32 megapixels.']);
+        if (!$ext || $info[0]<1 || $info[1]<1 || $info[0]*$info[1]>32000000) pwReply(['error'=>'Use JPG, PNG or WebP up to 32 megapixels.']);
         $dir=DIR_FS_CATALOG.'images/pw_home/';
         $name=bin2hex(random_bytes(16)).'.'.$ext;
         if ((!is_dir($dir) && !@mkdir($dir,0755)) || !@move_uploaded_file($tmp,$dir.$name)) pwReply(['error'=>'Check images/pw_home write permissions.']);
         pwReply(['image'=>'images/pw_home/'.$name]);
     }
-    $raw=base64_decode($_POST['layout']??'',true);
+    $encoded=$_POST['layout']??null;
+    if (!is_string($encoded) || strlen($encoded)>160000) pwReply(['error'=>'Layout must be under 120 KB.']);
+    $raw=base64_decode($encoded,true);
+    if ($raw===false || !str_starts_with(ltrim($raw),'[')) pwReply(['error'=>'Invalid layout.']);
     $blocks=json_decode($raw?:'',true,12);
     if (strlen((string)$raw)>120000 || !PwHome::valid($blocks)) pwReply(['error'=>'Invalid layout. Limit 60 blocks, 20 slides per slider and 120 KB of text.']);
     if ($action==='render') pwReply(['html'=>PwHome::render($blocks)]);
     if (!in_array($action,['draft','publish','reset'],true)) pwReply(['error'=>'Unknown action.']);
     $conflict=['error'=>'Another editor saved changes. Reload before saving.'];
-    if ((int)($_POST['rev']??-1)!==$rev) pwReply($conflict);
+    if (($_POST['rev']??null)!==(string)$rev) pwReply($conflict);
     if ($action==='publish' && !$blocks) pwReply(['error'=>'Add a block first.']);
     if ($rev) {
         array_unshift($history,['when'=>gmdate('Y-m-d H:i').' UTC','blocks'=>json_decode($row['draft'],true)]);

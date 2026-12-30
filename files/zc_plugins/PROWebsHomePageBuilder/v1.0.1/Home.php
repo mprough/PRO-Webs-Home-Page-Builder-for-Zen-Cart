@@ -38,7 +38,8 @@ final class PwHome
                 }
                 if ($k!=='slides' && !is_scalar($v)) return false;
             }
-            if (isset($b['slides']) || $b['type']==='Slider') {
+            if (isset($b['slides']) && $b['type']!=='Slider') return false;
+            if ($b['type']==='Slider') {
                 $slides=$b['slides']??[];
                 if (!$slides || !is_array($slides) || array_values($slides)!==$slides || count($slides)>20) return false;
                 foreach ($slides as $s) {
@@ -109,6 +110,7 @@ final class PwHome
     private static function grid($b): string
     {
         global $db;
+        if (!IS_ADMIN_FLAG && defined('CUSTOMERS_APPROVAL') && CUSTOMERS_APPROVAL==='1' && !zen_is_logged_in()) return '';
         $lang=(int)$GLOBALS["_SESSION"]['languages_id'];
         $limit=max(1,min(24,(int)($b['count']??3)));
         $type=$b['type'];
@@ -189,7 +191,7 @@ final class PwHome
                 'Button'=>self::button($b),
                 default=>self::grid($b)
             };
-            if ($inside==='' && $b['type']==='Text' && IS_ADMIN_FLAG) $inside='<span></span>';
+            if ($inside==='' && IS_ADMIN_FLAG && in_array($b['type'],['Text','Button'],true)) $inside='<span></span>';
             if ($inside==='') continue;
             $style='padding:'.max(0,min(100,(int)($b['padding']??0))).'px;';
             foreach (['color','background'] as $key) {
