@@ -4,7 +4,7 @@ Version 1.0.2 by [PRO-Webs, Inc.](https://pro-webs.net/)
 
 Build your Zen Cart homepage with a visual drag-and-drop editor. Arrange text, images, sliders, buttons and catalog blocks, then preview the layout before publishing.
 
-[Watch the Home Page Builder demo on YouTube (1:06)](https://youtu.be/VE61Cs0LEEY) | [Zen Cart support thread](https://www.zen-cart.com/threads/207603) | [GitHub repository](https://github.com/mprough/PRO-Webs-Home-Page-Builder-for-Zen-Cart)
+[Watch the Home Page Builder demo on YouTube (1:06)](https://youtu.be/VE61Cs0LEEY) | [Zen Cart Plugins Library](https://www.zen-cart.com/plugins/pro-webs-home-page-builder-for-zen-cart) | [Zen Cart support thread](https://www.zen-cart.com/threads/207603) | [GitHub repository](https://github.com/mprough/PRO-Webs-Home-Page-Builder-for-Zen-Cart)
 
 ## Install
 
