@@ -35,10 +35,12 @@ function create(type){
   if(config.types.indexOf(type)>=6) Object.assign(b,{heading:type==='Featured'?'Featured Products':type,columns:3,count:3,prices:true});
   return b;
 }
+const previewSeed=Math.floor(Math.random()*1000000000);
 async function request(action,file){
   const fd=new FormData();
   for(const [k,v] of Object.entries({action,securityToken:config.token,rev:config.rev,lang:config.lang,
     layout:btoa(Array.from(new TextEncoder().encode(JSON.stringify(blocks)),x=>String.fromCharCode(x)).join(''))}))fd.append(k,v);
+  if(action==='render')fd.append('previewSeed',previewSeed);
   if(file)fd.append('photo',file);
   // A tab opened during a language switch must not switch the session back on every save.
   const endpoint=new URL(location.href);
@@ -89,7 +91,7 @@ for(const action of ['publish','draft','reset'])$(action).onclick=async()=>{
           if(item.button&&(!link||link.startsWith('//')||(/[\\:\x00-\x1f]/.test(link)&&!/^https?:\/\/[^/ ]+/i.test(link))))
             warnings.push(b.type+' button has no valid link and will be hidden.');
           if(b.type==='Image'&&link&&!String(item.alt||'').trim())
-            warnings.push('Add alternative text to the linked image or its link will be omitted.');
+            warnings.push('Add alternative text to the linked image to describe its destination.');
         }
       }
     }
@@ -301,8 +303,17 @@ function inspect(){
     else if(type!=='area')el.type=type;
     if(type==='checkbox')el.checked=!!obj[key];
     else el.value=obj[key]??(type==='color'?(key==='color'?'#112033':'#ffffff'):Array.isArray(type)?type[0]:'');
+    const range=type==='number' && {
+      padding:[0,100],height:[0,500],seconds:[2,60],count:[1,24],
+      columns:[1,6],radius:[0,100],borderWidth:[1,16]
+    }[key];
+    if(range)[el.min,el.max]=range;
     let saved=false;
-    el.oninput=()=>{if(!saved){record();saved=true}dirty=true;obj[key]=type==='checkbox'?el.checked:el.value;if(key==='heading'&&b.slides)panel.querySelector('.slideRow.chosen span').textContent=el.value;draw(800)};
+    el.oninput=()=>{
+      if(range && el.value!==''){
+        el.value=Math.max(+el.min,Math.min(+el.max,Math.trunc(el.valueAsNumber)));
+      }
+      if(!saved){record();saved=true}dirty=true;obj[key]=type==='checkbox'?el.checked:el.value;if(key==='heading'&&b.slides)panel.querySelector('.slideRow.chosen span').textContent=el.value;draw(800)};
     el.onblur=()=>saved=false;label.append(el);panel.append(label);return el;
   }
   if(styleTab){

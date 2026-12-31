@@ -12,8 +12,12 @@ final class PwHome
 
     public static function catalogName(string $name): string
     {
-        $name=preg_replace('~<br\s*/?>~i',' ',$name);
-        return trim(html_entity_decode(strip_tags($name),ENT_QUOTES|ENT_HTML5,'UTF-8'));
+        // Consume complete markup only. Measurements such as <5m are text.
+        $markup='~<!--.*?-->|</?([a-z][a-z0-9:_-]*)(?=[\s/>])(?:[^<>"\']++|"[^"]*"|\'[^\']*\')*>~is';
+        $plain=preg_replace_callback($markup,static function(array $tag): string {
+            return strtolower($tag[1]??'')==='br' ? ' ' : '';
+        },$name);
+        return trim(html_entity_decode($plain??$name,ENT_QUOTES|ENT_HTML5,'UTF-8'));
     }
 
     private static function safeValue($value,$key): bool
@@ -133,6 +137,11 @@ final class PwHome
         global $db;
         if (!IS_ADMIN_FLAG && defined('CUSTOMERS_APPROVAL') && CUSTOMERS_APPROVAL==='1' && !zen_is_logged_in()) return '';
         $lang=(int)$GLOBALS["_SESSION"]['languages_id'];
+        $cols=max(1,min(6,(int)($b['columns']??3)));
+        if (!IS_ADMIN_FLAG) {
+            $width=max((int)SMALL_IMAGE_WIDTH,(int)ceil(1200/$cols));
+            $height=(int)round($width*SMALL_IMAGE_HEIGHT/max(1,(int)SMALL_IMAGE_WIDTH));
+        }
         $limit=max(1,min(24,(int)($b['count']??3)));
         $type=$b['type'];
         $cats=$type==='Categories';
@@ -149,7 +158,11 @@ final class PwHome
             if ($type!=='New Products') {
                 $eligible.=' AND (p.products_date_available IS NULL OR p.products_date_available<=NOW())';
             }
-            $sql='SELECT p.products_id id,d.products_name title,p.products_image img FROM '.TABLE_PRODUCTS.' p JOIN '.TABLE_PRODUCTS_DESCRIPTION." d ON p.products_id=d.products_id WHERE p.products_status=1 AND d.language_id=$lang $eligible ORDER BY RAND()";
+            // One seed per product grid, stable across edits in this editor tab.
+            static $slot=0;
+            $base=IS_ADMIN_FLAG ? (int)($_POST['previewSeed']??0) : random_int(1,1000000000);
+            $seed=($base & 0x3fffffff) + (++$slot * 7919);
+            $sql='SELECT p.products_id id,d.products_name title,p.products_image img FROM '.TABLE_PRODUCTS.' p JOIN '.TABLE_PRODUCTS_DESCRIPTION." d ON p.products_id=d.products_id WHERE p.products_status=1 AND d.language_id=$lang $eligible ORDER BY RAND($seed)";
         }
         $items='';
         $cardStyle=!empty($b['cardBorder']) ? self::decoration($b) : '';
@@ -160,7 +173,7 @@ final class PwHome
             $title=self::esc($name);
             $img=IS_ADMIN_FLAG
                 ? ($r['img'] ? self::image(['image'=>'images/'.$r['img'],'alt'=>$name]) : '')
-                : (string)zen_image(DIR_WS_IMAGES.($r['img']??''),$name,SMALL_IMAGE_WIDTH,SMALL_IMAGE_HEIGHT,'loading="lazy"');
+                : (string)zen_image(DIR_WS_IMAGES.($r['img']??''),$name,$width,$height,'loading="lazy"');
             $card=$img.'<strong>'.$title.'</strong>';
             if (!IS_ADMIN_FLAG) {
                 $url=$cats ? zen_href_link(FILENAME_DEFAULT,'cPath='.zen_get_generated_category_path_rev($id)) : zen_href_link(zen_get_info_page($id),'products_id='.$id);
@@ -171,7 +184,6 @@ final class PwHome
             $items.='<div class="pwh-card"'.$cardEffect.' data-pwh-style="'.$cardStyle.'">'.$card.'</div>';
         }
         if (!$items) return IS_ADMIN_FLAG ? '<p>No active items in this language</p>' : '';
-        $cols=max(1,min(6,(int)($b['columns']??3)));
         return self::heading($b,$type).'<div class="pwh-grid" data-pwh-style="--cols:'.$cols.'">'.$items.'</div>';
     }
 
@@ -221,7 +233,7 @@ final class PwHome
                 'Text'=>self::heading($b).$text,
                 'Columns'=>isset($b['lanes']) ? self::columns($b) : '<div class="pwh-grid" data-pwh-style="--cols:2"><div>'.$text.'</div><div>'.nl2br(self::esc($b['right']??'')).'</div></div>',
                 'Spacer'=>'<div data-pwh-style="height:'.min(500,max(0,(int)($b['height']??30))).'px"></div>',
-                'Image'=>(trim((string)($b['alt']??''))==='' ? self::image($b) : self::link($b,self::image($b))) ?: (IS_ADMIN_FLAG?'Choose an image':''),
+                'Image'=>self::link($b,self::image($b)) ?: (IS_ADMIN_FLAG?'Choose an image':''),
                 'Button'=>self::button($b),
                 default=>self::grid($b)
             };

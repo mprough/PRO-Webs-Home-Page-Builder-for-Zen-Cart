@@ -6,6 +6,8 @@ Build your Zen Cart homepage with a visual drag-and-drop editor. Arrange text, i
 
 [Watch the Home Page Builder demo on YouTube (1:06)](https://youtu.be/VE61Cs0LEEY) | [Zen Cart Plugins Library](https://www.zen-cart.com/plugins/pro-webs-home-page-builder-for-zen-cart) | [Zen Cart support thread](https://www.zen-cart.com/threads/207603) | [GitHub repository](https://github.com/mprough/PRO-Webs-Home-Page-Builder-for-Zen-Cart)
 
+**Unreleased GitHub changes.** The approved v1.0.2 download omits links on images without alternative text. This branch keeps valid links and warns before publishing. Add descriptive alternative text in every language.
+
 ## Install
 
 1. Back up the files and database. Test first on a development copy of Zen Cart 2.1.0, 2.1.1, 2.2.1, 2.2.2 or 2.2.3.
@@ -17,11 +19,13 @@ Build your Zen Cart homepage with a visual drag-and-drop editor. Arrange text, i
 
 Back up the site and database and save any open drafts. Upload files/zc_plugins to the store root alongside the existing plugin version. Keep the installed version in place. In Modules > Plugin Manager, choose Upgrade to v1.0.2 and confirm. Do not uninstall. Reload open builder tabs before editing. Check the published page and revision history for each language.
 
+Check banners, buttons and New Products after upgrading. Buttons with missing or invalid destinations disappear. New Products follows the store's date range and upcoming product settings. An empty block disappears along with its heading. Check image links and alternative text before going live.
+
 ## Design and publish
 
 Drag a tile to the canvas or click to append. Select a section to edit it, drag to reorder or use the arrow buttons. The right panel has Content and Style tabs. Text is plain text. Columns supports one to six columns. Drag a content block into a column or click its drop area and choose a tile. Select Edit column row to change the count. Reducing the count moves extra contents into the last remaining column. Select the Columns row or click Edit column row inside a child block. Under Content choose Column widths for a preset or edit individual whole percentages. The last other column balances first, then earlier columns if needed. Gaps are deducted before calculating widths. Custom widths use one row above 540 pixels of available space and stack at 540 pixels or less. Changing the count resets the widths to equal. Use Preview to check that products and buttons fit. Rows cannot be nested. Old two-column text layouts are converted when edited. Add a slider, use Add slide for more images and drag slides into order. Link to a category, a store-relative path or an HTTP(S) URL. Use JPG, PNG or WebP up to 5 MB and 32 megapixels. Server limits also apply. Uploads save immediately under images/pw_home even before publishing. That directory needs write access and should serve static images only.
 
-Featured, Specials and New Products each draw a random sample of distinct products whenever the block renders. Items sets the maximum per block. Featured and Specials use active promotions on available products. New Products follows Zen Cart's new product date range and upcoming product settings. A random draw can repeat products from a previous page load. Categories shows active top-level categories. Check custom catalog restrictions before use. Storefront prices use Zen Cart price display. The admin preview omits prices and disables navigation. Device controls constrain the canvas to the available space. Preview hides the editor panels. Actual theme styles and sideboxes can affect the storefront.
+Featured, Specials and New Products each draw a random sample of distinct products on each storefront page load. Blocks can overlap. The editor keeps the same sample while you edit, provided the catalog and product grid order stay the same. Reload the editor for another sample. Grid image requests use a 1200 px reference width divided by the column count, with the store's small image width as a minimum. Items sets the maximum per block. Featured and Specials use active promotions on available products. New Products follows Zen Cart's new product date range and upcoming product settings. A random draw can repeat products from a previous page load. Categories shows active top-level categories. Check custom catalog restrictions before use. Storefront prices use Zen Cart price display. The admin preview omits prices and disables navigation. Device controls constrain the canvas to the available space. Preview hides the editor panels. Actual theme styles and sideboxes can affect the storefront.
 
 Save Draft keeps the live page unchanged. Publish replaces the default homepage center content for the current language, including the original greeting, define page and centerboxes. Test with the active template. The header, sideboxes, footer, categories and product pages stay in place. An empty product grid is omitted. If nothing renders, Zen Cart uses its usual homepage. Up to 60 blocks, 20 slides per slider and 120 KB of layout text.
 
@@ -33,11 +37,11 @@ Select a Button or Slider and open Style. Set button background and text colors 
 
 ## Headings, links and slides
 
-Use the page heading (H1) checkbox on one visible text or catalog heading per language. Check the result with your theme. Slider headings remain H2. A grid with no items also hides its heading. Before publishing, the editor warns about multiple selected headings, missing button links and missing alternative text for linked images. Unlinked buttons are omitted. Images without descriptive alternative text remain visible without the link. Check existing layouts for these conditions after upgrading.
+Use the page heading (H1) checkbox on one visible text or catalog heading per language. Check the result with your theme. Slider headings remain H2. A grid with no items also hides its heading. Before publishing, the editor warns about multiple selected headings, missing button links and missing alternative text for linked images. Unlinked buttons are omitted. Check existing layouts for these conditions after upgrading.
 
 Translate the four slider labels in catalog/includes/languages/english/extra_definitions/lang.pw_home.php by copying the file to the corresponding language directory within the plugin version and translating the values. Keep a backup of translations for future upgrades.
 
-Allow same-origin scripts and styles under zc_plugins. The layout uses home.css and slides.js, including for dynamic widths, spacing and colors. The editor also loads admin/editor.css and admin/editor.js. JavaScript is required for custom styling and slide controls. Preview refresh waits 800 ms after typing. Zen Cart still logs admin requests.
+Allow same-origin scripts and styles under zc_plugins. The layout uses home.css and slides.js, including for dynamic widths, spacing and colors. The editor also loads admin/editor.css and admin/editor.js. The storefront emits layout CSS before the blocks. JavaScript handles slide controls and reapplies the layout when embedded CSS is blocked. Such stores may still see movement during loading. Preview refresh waits 800 ms after typing. Zen Cart still logs admin requests.
 
 If an earlier draft is unreadable, the editor opens the valid published layout or a usable history entry when available. Review the result before saving. An empty history cannot restore overwritten content.
 
