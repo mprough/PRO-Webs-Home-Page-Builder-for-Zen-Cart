@@ -29,5 +29,8 @@ jobs:
           check(str_contains($html,'{height:55px}'));
           check(str_contains($html,'minmax(0,25fr)'));
           check(strpos($html,'</style>')<strpos($html,'<section'));
+          $image['link']='//invalid.example';
+          check(!str_contains(PwHome::render([$image]),'<a '));
+          check(!PwHome::valid([['type'=>'Text','padding'=>'9999999999']]));
           echo "PASS\n";
           PHP
