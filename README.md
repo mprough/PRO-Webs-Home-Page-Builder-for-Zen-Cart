@@ -1,12 +1,10 @@
 # PRO-Webs Home Page Builder for Zen Cart
 
-Version 1.0.2 by [PRO-Webs, Inc.](https://pro-webs.net/)
+Version 1.0.3 by [PRO-Webs, Inc.](https://pro-webs.net/)
 
 Build your Zen Cart homepage with a visual drag-and-drop editor. Arrange text, images, sliders, buttons and catalog blocks, then preview the layout before publishing.
 
 [Watch the Home Page Builder demo on YouTube (1:06)](https://youtu.be/VE61Cs0LEEY) | [Zen Cart Plugins Library](https://www.zen-cart.com/plugins/pro-webs-home-page-builder-for-zen-cart) | [Zen Cart support thread](https://www.zen-cart.com/threads/207603) | [GitHub repository](https://github.com/mprough/PRO-Webs-Home-Page-Builder-for-Zen-Cart)
-
-**Unreleased GitHub changes.** The approved v1.0.2 download omits links on images without alternative text. This branch keeps valid links and warns before publishing. Add descriptive alternative text in every language.
 
 ## Install
 
@@ -15,11 +13,11 @@ Build your Zen Cart homepage with a visual drag-and-drop editor. Arrange text, i
 3. Install PRO-Webs Home Page Builder with Admin > Modules > Plugin Manager. Grant trusted admin profiles access to Tools > Home Page Builder if needed.
 4. Open Tools > Home Page Builder. Select the store language by switching the admin language before opening the editor. Each language starts blank. Editor labels are English.
 
-## Upgrade from v1.0.0 or v1.0.1
+## Upgrade from v1.0.0, v1.0.1 or v1.0.2
 
-Back up the site and database and save any open drafts. Upload files/zc_plugins to the store root alongside the existing plugin version. Keep the installed version in place. In Modules > Plugin Manager, choose Upgrade to v1.0.2 and confirm. Do not uninstall. Reload open builder tabs before editing. Check the published page and revision history for each language.
+Back up the site and database and save any open drafts. Upload files/zc_plugins to the store root alongside the existing plugin version. Keep the installed version in place. In Modules > Plugin Manager, choose Upgrade to v1.0.3 and confirm. Do not uninstall. Reload open builder tabs before editing. Check the published page and revision history for each language.
 
-Check banners, buttons and New Products after upgrading. Buttons with missing or invalid destinations disappear. New Products follows the store's date range and upcoming product settings. An empty block disappears along with its heading. Check image links and alternative text before going live.
+Version 1.0.3 keeps valid image links even when alternative text is missing. Add descriptive alternative text in each language. Check banners, buttons and New Products after upgrading. Buttons with missing or invalid destinations disappear. New Products follows the store's date range and upcoming product settings. An empty block disappears along with its heading. Check image links and alternative text before going live.
 
 ## Design and publish
 
@@ -58,6 +56,15 @@ DROP TABLE IF EXISTS pw_home_pages;
 Remove images/pw_home/ only after checking that no pages still use the files. Unused uploads are never automatically deleted. Check references in current pages, drafts and history before removing individual files.
 
 ## Changes
+
+### v1.0.3
+
+- Apply homepage styles before the blocks appear to reduce layout movement.
+- Keep linked images clickable and warn about missing alternative text before publishing.
+- Preserve measurements such as `<5m` in catalog names, image titles and alternative text.
+- Size grid image requests by column count and limit numeric inputs to supported ranges.
+- Give each product grid its own random selection and keep previews stable during style edits.
+- Identify the slide with a missing button destination and explain that only the button is hidden.
 
 v1.0.2 randomizes Featured, Specials and New Products. It corrects catalog names and the Catalog shortcut. It validates numeric input and checks JSON encoding before writing. It preserves emoji with older database connections, protects column edits during redraw, reduces preview requests, adds heading and link controls, uses native storefront grid images, improves slider navigation and moves styles and scripts to external files.
 

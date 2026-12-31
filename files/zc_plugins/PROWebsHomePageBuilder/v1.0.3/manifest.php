@@ -1,7 +1,7 @@
 <?php
 if (!defined('IS_ADMIN_FLAG')) exit;
 return [
-    'pluginVersion'=>'v1.0.2',
+    'pluginVersion'=>'v1.0.3',
     'pluginName'=>'PRO-Webs Home Page Builder',
     'pluginDescription'=>'Design, preview and publish your store homepage under Tools.',
     'pluginAuthor'=>'PRO-Webs, Inc.',
