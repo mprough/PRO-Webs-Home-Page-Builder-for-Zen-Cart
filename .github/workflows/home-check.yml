@@ -1,0 +1,33 @@
+name: Home builder regression checks
+on: push
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          php -v
+          cd files/zc_plugins/PROWebsHomePageBuilder/v1.0.2
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l
+          php <<'PHP'
+          <?php
+          define('IS_ADMIN_FLAG',false);
+          define('DIR_WS_CATALOG','/');
+          require 'Home.php';
+          function check($ok){if(!$ok)throw new Exception('check failed');}
+          foreach(['Cable <5m, black'=>'Cable <5m, black','<5m cable'=>'<5m cable','<b>A</b><br>B'=>'A B','A &amp; B'=>'A & B'] as $input=>$expected)check(PwHome::catalogName($input)===$expected);
+          $image=['type'=>'Image','image'=>'images/a.jpg','link'=>'shop','alt'=>''];
+          $pwHomeContent=PwHome::render([['type'=>'Columns','widths'=>[25,75],'lanes'=>[[$image],[['type'=>'Spacer','height'=>55]]]]]);
+          ob_start();
+          require 'catalog/includes/templates/default/templates/tpl_pw_home.php';
+          $html=ob_get_clean();
+          check(str_contains($html,'href="shop"'));
+          check(str_contains($html,'{height:55px}'));
+          check(str_contains($html,'minmax(0,25fr)'));
+          check(strpos($html,'</style>')<strpos($html,'<section'));
+          echo "PASS\n";
+          PHP
