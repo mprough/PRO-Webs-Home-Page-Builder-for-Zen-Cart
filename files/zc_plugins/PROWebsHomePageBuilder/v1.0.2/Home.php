@@ -171,9 +171,10 @@ final class PwHome
             $id=(int)$r['id'];
             $name=self::catalogName((string)$r['title']);
             $title=self::esc($name);
+            // zen_image cleans raw markup, so pass the escaped label to preserve literal < signs.
             $img=IS_ADMIN_FLAG
                 ? ($r['img'] ? self::image(['image'=>'images/'.$r['img'],'alt'=>$name]) : '')
-                : (string)zen_image(DIR_WS_IMAGES.($r['img']??''),$name,$width,$height,'loading="lazy"');
+                : (string)zen_image(DIR_WS_IMAGES.($r['img']??''),$title,$width,$height,'loading="lazy"');
             $card=$img.'<strong>'.$title.'</strong>';
             if (!IS_ADMIN_FLAG) {
                 $url=$cats ? zen_href_link(FILENAME_DEFAULT,'cPath='.zen_get_generated_category_path_rev($id)) : zen_href_link(zen_get_info_page($id),'products_id='.$id);

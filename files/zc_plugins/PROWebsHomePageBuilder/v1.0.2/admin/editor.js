@@ -86,10 +86,12 @@ for(const action of ['publish','draft','reset'])$(action).onclick=async()=>{
       for(const b of list){
         if(b.lanes)b.lanes.forEach(check);
         if(b.mainHeading&&!b.hideHeading&&String(b.heading||'').trim())headings++;
-        for(const item of b.slides||[b]){
+        for(const [index,item] of (b.slides||[b]).entries()){
           const link=String(item.link||'').trim();
           if(item.button&&(!link||link.startsWith('//')||(/[\\:\x00-\x1f]/.test(link)&&!/^https?:\/\/[^/ ]+/i.test(link))))
-            warnings.push(b.type+' button has no valid link and will be hidden.');
+            warnings.push(b.type==='Slider'
+              ? 'Slide '+(index+1)+' has button text but no valid destination URL. Only the button will be hidden.'
+              : 'This button has no valid destination URL and will be hidden.');
           if(b.type==='Image'&&link&&!String(item.alt||'').trim())
             warnings.push('Add alternative text to the linked image to describe its destination.');
         }

@@ -92,6 +92,6 @@ $config=['types'=>PwHome::TYPES,'categories'=>$choices,'lang'=>$lang,'rev'=>$rev
 <aside id="settings"></aside></main>
 <script type="application/json" id="pw-config"><?= json_encode($config,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <script src="<?= PwHome::assets() ?>slides.js?preview=2"></script>
-<script src="<?= PwHome::assets() ?>admin/editor.js?preview=3"></script>
+<script src="<?= PwHome::assets() ?>admin/editor.js?preview=4"></script>
 </body></html>
 <?php require DIR_WS_INCLUDES.'application_bottom.php'; ?>
