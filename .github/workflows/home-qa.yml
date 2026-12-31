@@ -1,0 +1,48 @@
+name: Home Page Builder ZIP integration
+on: push
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.6','8.5','8.4','8.3','8.2','8.1','8.0']
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: local-test-only
+        ports: ['33306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring
+          coverage: none
+      - run: |
+          set -euo pipefail
+          php -v
+          php -r 'exit(PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION === "${{ matrix.php }}" ? 0 : 1);'
+          echo '012d6b0b02d657c8ba1bd61af24774628863d747ed194009f6acc3ca4842a1c2  qa/current.zip' | sha256sum -c -
+          echo '3467d479b83b008ef673fe405e0dbc252ef202f15398e349925a2a035cf55e19  qa/previous.zip' | sha256sum -c -
+          unzip -q qa/current.zip -d qa
+          diff -r files qa/files
+          cd qa
+          find files -name '*.php' -print0 | xargs -0 -n1 php -l
+          find files -name '*.js' -print0 | xargs -0 -n1 node --check
+          unzip -q previous.zip 'files/*'
+          touch tests/includes/application_top.php tests/includes/application_bottom.php
+          versions="2.1.0 2.1.1"
+          if php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);'; then versions="2.2.3 2.2.1 2.2.2 $versions"; fi
+          for v in $versions; do
+            git clone --depth 1 --branch "v$v" https://github.com/zencart/zencart.git "core-$v"
+            export ZEN_CART_ROOT="$PWD/core-$v"
+            python3 tests/run.py
+          done
+        env:
+          AS_DB_PORT: 33306
+          AS_DB_PASSWORD: local-test-only
